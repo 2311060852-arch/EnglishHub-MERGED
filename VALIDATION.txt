@@ -1,0 +1,19 @@
+VALIDATION REPORT
+=================
+
+PHP lint: PASS (tất cả file PHP, xem kiểm tra trước khi đóng gói)
+AdminController giữ nguyên source nhóm: PASS
+Core giữ nguyên source nhóm: PASS
+Không có file AI/OpenAI runtime: PASS
+Không phát hiện secret mẫu đã từng gây GitHub block: PASS
+
+Các chức năng module Học viên đã ghép:
+- Auth đăng ký/đăng nhập/quên mật khẩu
+- Góc học tập theo level
+- Bài học gợi ý, yêu thích
+- Hoàn thành bài, tiến độ, lịch sử học
+- Placement Test timer 20 phút
+- Luyện đề API timer 15 phút
+- Lịch sử làm bài
+
+Lưu ý: chưa chạy integration test với MySQL trong môi trường đóng gói; cần import SQL và test trên Laragon của nhóm.

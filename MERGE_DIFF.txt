@@ -1,0 +1,26 @@
+Các file thay đổi so với source gốc của nhóm:
+
+MODIFIED app/controllers/AuthController.php
+MODIFIED app/controllers/CourseController.php
+MODIFIED app/controllers/ExamController.php
+MODIFIED app/controllers/HomeController.php
+MODIFIED app/controllers/StudentController.php
+MODIFIED app/models/Course.php
+MODIFIED app/models/Question.php
+MODIFIED app/models/Quiz.php
+MODIFIED app/models/User.php
+MODIFIED app/services/PracticeApi.php
+ADDED    app/views/auth/forgot_password.php
+MODIFIED app/views/auth/login.php
+MODIFIED app/views/auth/register.php
+ADDED    app/views/auth/reset_password.php
+MODIFIED app/views/course/detail.php
+MODIFIED app/views/course/lesson.php
+MODIFIED app/views/exam/placement.php
+MODIFIED app/views/exam/practice.php
+MODIFIED app/views/home/index.php
+MODIFIED app/views/student/index.php
+ADDED    database/english_hub.sql
+ADDED    database/english_learning_group_base.sql
+ADDED    database/english_learning_merged.sql
+ADDED    database/student_module_merge.sql
