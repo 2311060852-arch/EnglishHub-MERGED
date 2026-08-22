@@ -18,6 +18,8 @@ $remainingSeconds = max(
     0,
     (int)($data['remaining_seconds'] ?? ($timeLimitMin * 60))
 );
+$previousAttempt = $data['previous_attempt'] ?? null;
+$scoreChange = $data['score_change'] ?? null;
 ?>
 
 <div class="container my-4 pb-5">
@@ -176,7 +178,31 @@ $remainingSeconds = max(
                 (<?= number_format($scorePercent, 0) ?>%)
             </h5>
 
-            <p class="mb-0 small">
+            <?php if ($previousAttempt === null): ?>
+                <div class="mt-2">
+                    <span class="badge rounded-pill bg-light text-dark border">
+                        <i class="bi bi-stars me-1"></i>Lần luyện đề đầu tiên
+                    </span>
+                </div>
+            <?php else: ?>
+                <?php
+                $delta = (float)($scoreChange ?? 0);
+                $deltaClass = $delta > 0 ? 'success' : ($delta < 0 ? 'danger' : 'secondary');
+                $deltaIcon = $delta > 0 ? 'bi-arrow-up-right' : ($delta < 0 ? 'bi-arrow-down-right' : 'bi-dash');
+                ?>
+                <div class="mt-2">
+                    <span class="badge rounded-pill bg-<?= $deltaClass ?>">
+                        <i class="bi <?= $deltaIcon ?> me-1"></i>
+                        <?= $delta > 0 ? '+' : '' ?><?= number_format($delta, 0) ?>%
+                        so với lần trước
+                    </span>
+                    <span class="small text-muted ms-2">
+                        Lần trước: <?= number_format((float)($previousAttempt['percent'] ?? 0), 0) ?>%
+                    </span>
+                </div>
+            <?php endif; ?>
+
+            <p class="mb-0 small mt-2">
                 Bạn có thể bấm <strong>Lấy đề mới</strong> để làm một đề khác.
             </p>
         </div>

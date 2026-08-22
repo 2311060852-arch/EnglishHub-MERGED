@@ -147,6 +147,139 @@ class User {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /** Kiểm tra email đã được tài khoản khác sử dụng chưa */
+    public function emailExistsForOtherUser($email, $userId) {
+        $stmt = $this->conn->prepare(
+            "SELECT id
+             FROM {$this->table}
+             WHERE email = :email
+               AND id <> :id
+             LIMIT 1"
+        );
+
+        $stmt->execute([
+            ':email' => trim((string)$email),
+            ':id'    => (int)$userId,
+        ]);
+
+        return (bool)$stmt->fetchColumn();
+    }
+
+    /**
+     * Cập nhật hồ sơ học viên.
+     * Username, role và level không được sửa tại đây.
+     */
+    public function updateProfile($userId, $fullName, $email, $avatar = null) {
+        $userId   = (int)$userId;
+        $fullName = trim((string)$fullName);
+        $email    = trim((string)$email);
+
+        if ($userId <= 0) {
+            return ['status' => false, 'message' => 'Tài khoản không hợp lệ.'];
+        }
+
+        if ($fullName === '') {
+            return ['status' => false, 'message' => 'Vui lòng nhập họ tên.'];
+        }
+
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return ['status' => false, 'message' => 'Email không hợp lệ.'];
+        }
+
+        if ($this->emailExistsForOtherUser($email, $userId)) {
+            return ['status' => false, 'message' => 'Email này đã được tài khoản khác sử dụng.'];
+        }
+
+        try {
+            if ($avatar !== null && trim((string)$avatar) !== '') {
+                $stmt = $this->conn->prepare(
+                    "UPDATE {$this->table}
+                     SET full_name = :full_name,
+                         email = :email,
+                         avatar = :avatar
+                     WHERE id = :id"
+                );
+
+                $ok = $stmt->execute([
+                    ':full_name' => $fullName,
+                    ':email'     => $email,
+                    ':avatar'    => trim((string)$avatar),
+                    ':id'        => $userId,
+                ]);
+            } else {
+                $stmt = $this->conn->prepare(
+                    "UPDATE {$this->table}
+                     SET full_name = :full_name,
+                         email = :email
+                     WHERE id = :id"
+                );
+
+                $ok = $stmt->execute([
+                    ':full_name' => $fullName,
+                    ':email'     => $email,
+                    ':id'        => $userId,
+                ]);
+            }
+
+            if (!$ok) {
+                return ['status' => false, 'message' => 'Không thể cập nhật hồ sơ.'];
+            }
+
+            return [
+                'status'  => true,
+                'message' => 'Cập nhật hồ sơ thành công.',
+                'user'    => $this->findById($userId),
+            ];
+
+        } catch (Exception $e) {
+            return ['status' => false, 'message' => 'Không thể cập nhật hồ sơ.'];
+        }
+    }
+
+    /** Đổi mật khẩu khi học viên đang đăng nhập */
+    public function changePassword($userId, $currentPassword, $newPassword) {
+        $user = $this->findById((int)$userId);
+
+        if (!$user) {
+            return ['status' => false, 'message' => 'Không tìm thấy tài khoản.'];
+        }
+
+        if (!password_verify((string)$currentPassword, $user['password'] ?? '')) {
+            return ['status' => false, 'message' => 'Mật khẩu hiện tại không đúng.'];
+        }
+
+        if (strlen((string)$newPassword) < 6) {
+            return ['status' => false, 'message' => 'Mật khẩu mới phải có ít nhất 6 ký tự.'];
+        }
+
+        // Tránh đổi sang đúng mật khẩu đang dùng.
+        if (password_verify((string)$newPassword, $user['password'] ?? '')) {
+            return ['status' => false, 'message' => 'Mật khẩu mới phải khác mật khẩu hiện tại.'];
+        }
+
+        try {
+            $hash = password_hash((string)$newPassword, PASSWORD_BCRYPT);
+
+            $stmt = $this->conn->prepare(
+                "UPDATE {$this->table}
+                 SET password = :password
+                 WHERE id = :id"
+            );
+
+            $ok = $stmt->execute([
+                ':password' => $hash,
+                ':id'       => (int)$userId,
+            ]);
+
+            return $ok
+                ? ['status' => true, 'message' => 'Đổi mật khẩu thành công.']
+                : ['status' => false, 'message' => 'Không thể đổi mật khẩu.'];
+
+        } catch (Exception $e) {
+            return ['status' => false, 'message' => 'Không thể đổi mật khẩu.'];
+        }
+    }
+
     public function createPasswordResetToken(
         $email
     ) {

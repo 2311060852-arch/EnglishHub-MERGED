@@ -8,6 +8,8 @@ $review      = $data['review'] ?? [];
 $saveError   = $data['save_error'] ?? '';
 $timeLimitMin = (int)($data['time_limit_min'] ?? 20);
 $remainingSeconds = (int)($data['remaining_seconds'] ?? ($timeLimitMin * 60));
+$previousAttempt = $data['previous_attempt'] ?? null;
+$scoreChange = $data['score_change'] ?? null;
 ?>
 
 <div class="container my-4 pb-5" style="max-width:900px">
@@ -32,6 +34,37 @@ $remainingSeconds = (int)($data['remaining_seconds'] ?? ($timeLimitMin * 60));
                 </p>
                 <p class="mb-3">Trình độ được xếp:</p>
                 <span class="badge bg-primary fs-4 px-4 py-2"><?= htmlspecialchars($levelResult ?? '') ?></span>
+
+                <div class="mt-3 d-flex justify-content-center gap-2 flex-wrap">
+                    <?php if ($previousAttempt === null): ?>
+                        <span class="badge rounded-pill bg-light text-dark border px-3 py-2">
+                            <i class="bi bi-stars me-1"></i>Lần kiểm tra đầu tiên
+                        </span>
+                    <?php else: ?>
+                        <?php
+                        $delta = (float)($scoreChange ?? 0);
+                        $deltaClass = $delta > 0 ? 'success' : ($delta < 0 ? 'danger' : 'secondary');
+                        $deltaIcon = $delta > 0 ? 'bi-arrow-up-right' : ($delta < 0 ? 'bi-arrow-down-right' : 'bi-dash');
+                        ?>
+                        <span class="badge rounded-pill bg-<?= $deltaClass ?> px-3 py-2">
+                            <i class="bi <?= $deltaIcon ?> me-1"></i>
+                            <?= $delta > 0 ? '+' : '' ?><?= number_format($delta, 0) ?>%
+                            so với lần trước
+                        </span>
+
+                        <?php
+                        $previousLevel = $previousAttempt['level_result'] ?? null;
+                        if (!empty($previousLevel) && !empty($levelResult) && $previousLevel !== $levelResult):
+                        ?>
+                            <span class="badge rounded-pill bg-info text-dark px-3 py-2">
+                                Level: <?= htmlspecialchars($previousLevel) ?>
+                                <i class="bi bi-arrow-right mx-1"></i>
+                                <?= htmlspecialchars($levelResult) ?>
+                            </span>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </div>
+
                 <div class="mt-4 d-flex justify-content-center gap-2 flex-wrap">
                     <a href="<?= URLROOT ?>/student" class="btn btn-success">Xem lộ trình được gợi ý</a>
                     <a href="<?= URLROOT ?>/exam/placement" class="btn btn-outline-primary">Làm lại</a>

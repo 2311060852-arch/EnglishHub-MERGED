@@ -37,8 +37,19 @@ class AuthController extends Controller {
                 $result = $this->userModel->login($account, $password);
                 if (!empty($result['status'])) {
                     $this->setSessionFromUser($result['user']);
-                    // Sau login: admin → /admin, student → /student
-                    $this->redirectByRole($_SESSION['role']);
+
+                    // Sau khi đăng nhập thành công, không quay lại trang trước đó.
+                    unset($_SESSION['redirect_after_login']);
+
+                    // Admin → trang quản trị.
+                    if (($_SESSION['role'] ?? 'student') === 'admin') {
+                        header('Location: ' . URLROOT . '/admin');
+                        exit;
+                    }
+
+                    // Học viên → luôn vào Góc học tập.
+                    header('Location: ' . URLROOT . '/student');
+                    exit;
                 } else {
                     $data['error'] = $result['message'] ?? 'Đăng nhập thất bại.';
                 }

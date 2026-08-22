@@ -8,6 +8,30 @@ class ExamController extends Controller {
         }
     }
 
+    /**
+     * Trang tổng hợp bài thi.
+     * Chỉ khi học viên bấm "Bắt đầu" mới chuyển sang đề và bắt đầu tính giờ.
+     */
+    public function index() {
+        if (!isset($_SESSION['user_id'])) {
+            $_SESSION['flash_error'] = 'Bạn cần đăng nhập để xem khu vực bài thi.';
+            header('Location: ' . URLROOT . '/auth/login');
+            exit;
+        }
+
+        $questionModel = $this->model('Question');
+        $placementQuestions = $questionModel->getPlacementQuestions();
+
+        $this->view('exam/index', [
+            'title' => 'Bài thi & luyện tập',
+            'placement_count' => count($placementQuestions),
+            'placement_time' => 20,
+            'practice_count' => 10,
+            'practice_time' => 15,
+            'level' => $_SESSION['level'] ?? 'A1',
+        ]);
+    }
+
     public function placement() {
         if (!isset($_SESSION['user_id'])) {
             $_SESSION['flash_error'] = 'Bạn cần đăng nhập để làm bài kiểm tra.';
@@ -39,6 +63,8 @@ class ExamController extends Controller {
         $levelResult = null;
         $review = [];
         $saveError = '';
+        $previousAttempt = null;
+        $scoreChange = null;
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $answers = $_POST['answers'] ?? [];
@@ -77,6 +103,19 @@ class ExamController extends Controller {
                     'percent' => $percent,
                 ];
 
+                // Lấy kết quả gần nhất trước khi lưu để tính tăng/giảm điểm.
+                $previousAttempt = $quizModel->getLatestAttempt(
+                    (int)$_SESSION['user_id'],
+                    'placement'
+                );
+
+                if ($previousAttempt !== null) {
+                    $scoreChange = round(
+                        $percent - (float)($previousAttempt['percent'] ?? 0),
+                        2
+                    );
+                }
+
                 $saved = $quizModel->saveAttempt(
                     (int)$_SESSION['user_id'],
                     'placement',
@@ -108,6 +147,8 @@ class ExamController extends Controller {
             'save_error'         => $saveError,
             'time_limit_min'     => $timeLimitMinutes,
             'remaining_seconds'  => $remainingSeconds,
+            'previous_attempt'     => $previousAttempt,
+            'score_change'         => $scoreChange,
         ]);
     }
 
@@ -151,6 +192,8 @@ class ExamController extends Controller {
 
         $score = null;
         $review = [];
+        $previousAttempt = null;
+        $scoreChange = null;
         $apiOk = true;
         $apiMessage = '';
         $source = 'Open Trivia DB';
@@ -188,6 +231,19 @@ class ExamController extends Controller {
                     'total' => $total,
                     'percent' => $percent,
                 ];
+
+                // So sánh với lần luyện đề gần nhất.
+                $previousAttempt = $quizModel->getLatestAttempt(
+                    (int)$_SESSION['user_id'],
+                    'practice'
+                );
+
+                if ($previousAttempt !== null) {
+                    $scoreChange = round(
+                        $percent - (float)($previousAttempt['percent'] ?? 0),
+                        2
+                    );
+                }
 
                 $quizModel->saveAttempt(
                     (int)$_SESSION['user_id'],
@@ -253,6 +309,8 @@ class ExamController extends Controller {
             'vocab'              => ($vocab['ok'] ?? false) ? $vocab['word'] : null,
             'time_limit_min'     => $timeLimitMinutes,
             'remaining_seconds'  => $remainingSeconds,
+            'previous_attempt'     => $previousAttempt,
+            'score_change'         => $scoreChange,
         ]);
     }
 }

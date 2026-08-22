@@ -17,6 +17,93 @@
         body { background: var(--eh-bg); min-height: 100vh; display: flex; flex-direction: column; }
         .navbar-brand { letter-spacing: -0.5px; color: var(--eh-teal) !important; }
         .navbar { box-shadow: 0 1px 3px rgba(0,0,0,.06); background: #fff; }
+
+        /* Giữ toàn bộ menu, gồm Góc học tập, trên cùng một hàng ở màn hình lớn */
+        @media (min-width: 992px) {
+            .navbar-nav {
+                flex-wrap: nowrap !important;
+                align-items: center;
+            }
+            .navbar-nav > .nav-item > .nav-link {
+                white-space: nowrap;
+            }
+            .navbar-brand {
+                margin-right: .65rem !important;
+            }
+            .nav-search .input-group {
+                min-width: 170px !important;
+                max-width: 220px !important;
+            }
+        }
+
+        .student-nav-link {
+            white-space: nowrap;
+            font-weight: 600;
+            color: #475569 !important;
+            padding-left: .55rem !important;
+            padding-right: .55rem !important;
+        }
+        .student-nav-link:hover,
+        .student-nav-link:focus {
+            color: var(--eh-teal) !important;
+        }
+
+        .navbar-collapse { min-width: 0; }
+        .navbar-nav { min-width: 0; }
+
+        .user-menu-btn {
+            max-width: 260px;
+            white-space: nowrap;
+        }
+        .user-menu-name {
+            max-width: 145px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Màn hình laptop: co gọn để tất cả vẫn nằm trên một hàng */
+        @media (min-width: 992px) and (max-width: 1399.98px) {
+            .navbar-brand {
+                font-size: 1.15rem !important;
+                margin-right: .35rem !important;
+            }
+            .navbar-nav > .nav-item > .nav-link {
+                font-size: .82rem;
+                padding-left: .38rem !important;
+                padding-right: .38rem !important;
+            }
+            .nav-link.skill-link {
+                font-size: .66rem !important;
+                letter-spacing: .025em !important;
+                padding-left: .38rem !important;
+                padding-right: .38rem !important;
+            }
+            .student-nav-link {
+                font-size: .78rem !important;
+            }
+            .nav-search {
+                margin-left: .4rem !important;
+                margin-right: .4rem !important;
+            }
+            .nav-search .input-group {
+                min-width: 145px !important;
+                max-width: 165px !important;
+            }
+            .user-menu-btn {
+                max-width: 220px;
+                padding-left: .45rem !important;
+                padding-right: .45rem !important;
+                gap: .35rem !important;
+            }
+            .user-menu-name {
+                max-width: 105px;
+                font-size: .82rem;
+            }
+            .user-role-badge {
+                font-size: .67rem;
+            }
+        }
         .nav-search .form-control:focus {
             box-shadow: none; border-color: #ced4da;
         }
@@ -65,13 +152,12 @@
             letter-spacing: .06em;
             text-transform: uppercase;
             color: #334155 !important;
-            padding: .7rem .7rem !important;
+            padding: .7rem .55rem !important;
             position: relative;
             white-space: nowrap;
         }
         .nav-link.skill-link:hover,
-        .nav-link.skill-link.show,
-        .nav-item:hover > .nav-link.skill-link {
+        .nav-link.skill-link.show {
             color: var(--eh-teal) !important;
         }
         .nav-link.skill-link::after {
@@ -84,15 +170,11 @@
             transition: background .15s;
             border: none !important; /* bỏ caret Bootstrap */
         }
-        .nav-item:hover > .nav-link.skill-link::after,
         .nav-link.skill-link.show::after {
             background: var(--eh-teal);
         }
         /* Ẩn mũi tên dropdown mặc định của Bootstrap trên skill */
-        .nav-link.skill-link.dropdown-toggle::after {
-            display: none;
-        }
-
+        
         .skill-dropdown {
             border: 0;
             border-radius: 1rem;
@@ -148,13 +230,7 @@
         .navbar-nav .dropdown-menu { border: 0; box-shadow: 0 12px 28px rgba(15,23,42,.1); border-radius: .85rem; }
         .navbar-nav .dropdown-item:active,
         .navbar-nav .dropdown-item.active { background: #eef2ff; color: var(--eh-primary); }
-
-        @media (min-width: 992px) {
-            .navbar-nav .nav-item.dropdown:hover > .dropdown-menu {
-                display: block;
-            }
-        }
-        @media (max-width: 1199.98px) {
+@media (max-width: 1199.98px) {
             .nav-link.skill-link { font-size: .7rem; padding: .65rem .5rem !important; letter-spacing: .04em; }
         }
     </style>
@@ -163,6 +239,16 @@
 <?php
 $__loggedIn = isset($_SESSION['user_id']);
 $__role     = $_SESSION['role'] ?? '';
+$__avatar   = trim((string)($_SESSION['avatar'] ?? 'default.png'));
+
+$__avatarUrl = '';
+if ($__avatar !== '' && $__avatar !== 'default.png') {
+    if (preg_match('#^https?://#i', $__avatar)) {
+        $__avatarUrl = $__avatar;
+    } else {
+        $__avatarUrl = URLROOT . '/uploads/avatars/' . rawurlencode(basename($__avatar));
+    }
+}
 
 /* Mỗi skill: label, icon dropdown, danh sách cấp (code + name + class màu) */
 $__skills = [
@@ -212,7 +298,7 @@ $__skills = [
 ];
 ?>
 <nav class="navbar navbar-expand-lg sticky-top py-1">
-  <div class="container">
+  <div class="container-fluid px-3 px-xl-4">
     <a class="navbar-brand fw-bold fs-4 me-2" href="<?= URLROOT ?>">
         <i class="bi bi-translate me-1"></i>EnglishHub
     </a>
@@ -228,39 +314,18 @@ $__skills = [
             <a class="nav-link fw-semibold" href="<?= URLROOT ?>/course">Bài học</a>
         </li>
         <li class="nav-item">
-            <a class="nav-link fw-semibold" href="<?= URLROOT ?>/exam/placement">EXAMS</a>
+            <a class="nav-link fw-semibold" href="<?= URLROOT ?>/exam">EXAMS</a>
         </li>
 
-        <!-- Skills sau EXAMS: GRAMMAR · READING · WRITING · VOCABULARY -->
-        <?php foreach ($__skills as $skillKey => $skill):
-          $skillLabel = $skill['label'];
-          $skillIcon  = $skill['icon'];
-          $skillName  = ucfirst($skillKey);
-        ?>
-        <li class="nav-item dropdown">
-          <a class="nav-link skill-link dropdown-toggle"
-             href="<?= URLROOT ?>/course?skill=<?= urlencode($skillKey) ?>"
-             role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
-            <?= $skillLabel ?>
+        <!-- Skills: dùng link trực tiếp để không có dropdown che nội dung trang -->
+        <?php foreach ($__skills as $skillKey => $skill): ?>
+        <li class="nav-item">
+          <a
+            class="nav-link skill-link"
+            href="<?= URLROOT ?>/course?skill=<?= urlencode($skillKey) ?>"
+          >
+            <?= htmlspecialchars($skill['label']) ?>
           </a>
-          <ul class="dropdown-menu skill-dropdown">
-            <?php foreach ($skill['levels'] as $meta):
-              $lv   = $meta['code'];
-              $href = URLROOT . '/course?skill=' . urlencode($skillKey) . '&level=' . urlencode($lv);
-              $subLv = ($lv === 'PRE-A1') ? 'STARTERS' : $lv;
-              $sub  = 'Practice ' . $skillName . ' Tests for ' . $subLv . ' with Answer';
-            ?>
-            <li>
-              <a class="dropdown-item <?= $meta['class'] ?>" href="<?= $href ?>">
-                <span class="lv-icon"><i class="bi <?= $skillIcon ?>"></i></span>
-                <span>
-                  <div class="lv-title"><?= htmlspecialchars($lv) ?> – <?= htmlspecialchars($meta['name']) ?></div>
-                  <div class="lv-sub"><?= htmlspecialchars($sub) ?></div>
-                </span>
-              </a>
-            </li>
-            <?php endforeach; ?>
-          </ul>
         </li>
         <?php endforeach; ?>
         <?php if ($__role === 'admin'): ?>
@@ -269,13 +334,13 @@ $__skills = [
             </li>
         <?php elseif ($__loggedIn): ?>
             <li class="nav-item">
-                <a class="nav-link fw-semibold" href="<?= URLROOT ?>/student">Góc học tập</a>
+                <a class="nav-link student-nav-link" href="<?= URLROOT ?>/student">Góc học tập</a>
             </li>
         <?php endif; ?>
       </ul>
 
       <form class="d-flex align-items-center ms-lg-auto me-lg-2 my-2 my-lg-0 nav-search" method="get" action="<?= URLROOT ?>/" role="search">
-        <div class="input-group input-group-sm" style="min-width:200px;max-width:280px">
+        <div class="input-group input-group-sm" style="min-width:170px;max-width:220px">
           <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
           <input type="search" name="q" class="form-control border-start-0" placeholder="Tìm bài, skill, level…"
                  value="<?= htmlspecialchars($_GET['q'] ?? '') ?>" aria-label="Tìm kiếm">
@@ -285,21 +350,38 @@ $__skills = [
       <div class="d-flex align-items-center gap-2">
         <?php if ($__loggedIn): ?>
             <div class="dropdown">
-              <button class="btn btn-light border dropdown-toggle d-flex align-items-center gap-2 py-1 px-2" data-bs-toggle="dropdown">
-                <span class="bg-primary bg-opacity-10 text-primary rounded-circle d-inline-flex align-items-center justify-content-center" style="width:32px;height:32px">
-                    <i class="bi bi-person-fill"></i>
-                </span>
-                <span class="d-none d-sm-inline"><?= htmlspecialchars($_SESSION['fullname'] ?? $_SESSION['username'] ?? 'User') ?></span>
-                <span class="badge bg-<?= $__role === 'admin' ? 'danger' : 'success' ?>">
+              <button class="btn btn-light border dropdown-toggle d-flex align-items-center gap-2 py-1 px-2 user-menu-btn" data-bs-toggle="dropdown">
+                <?php if ($__avatarUrl !== ''): ?>
+                    <img
+                        src="<?= htmlspecialchars($__avatarUrl) ?>"
+                        alt="Ảnh đại diện"
+                        class="rounded-circle border"
+                        style="width:32px;height:32px;object-fit:cover"
+                    >
+                <?php else: ?>
+                    <span class="bg-primary bg-opacity-10 text-primary rounded-circle d-inline-flex align-items-center justify-content-center" style="width:32px;height:32px">
+                        <i class="bi bi-person-fill"></i>
+                    </span>
+                <?php endif; ?>
+                <span class="d-none d-sm-inline user-menu-name"><?= htmlspecialchars($_SESSION['fullname'] ?? $_SESSION['username'] ?? 'User') ?></span>
+                <span class="badge user-role-badge bg-<?= $__role === 'admin' ? 'danger' : 'success' ?>">
                     <?= htmlspecialchars($_SESSION['role_name'] ?? $__role) ?>
                 </span>
               </button>
               <ul class="dropdown-menu dropdown-menu-end shadow border-0">
                 <?php if ($__role !== 'admin'): ?>
-                <li><a class="dropdown-item" href="<?= URLROOT ?>/student"><i class="bi bi-journal me-2"></i>Góc học tập</a></li>
-                <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <a class="dropdown-item" href="<?= URLROOT ?>/student/profile">
+                            <i class="bi bi-person-vcard me-2"></i>Hồ sơ cá nhân
+                        </a>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
                 <?php endif; ?>
-                <li><a class="dropdown-item text-danger" href="<?= URLROOT ?>/auth/logout"><i class="bi bi-box-arrow-right me-2"></i>Đăng xuất</a></li>
+                <li>
+                    <a class="dropdown-item text-danger" href="<?= URLROOT ?>/auth/logout">
+                        <i class="bi bi-box-arrow-right me-2"></i>Đăng xuất
+                    </a>
+                </li>
               </ul>
             </div>
         <?php else: ?>
